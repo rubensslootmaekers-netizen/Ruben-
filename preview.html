@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canonkaart – Standalone</title>
+<style>
+:root{
+--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--color-text-primary:#111;
+--color-text-secondary:#555;
+--color-text-tertiary:#777;
+--color-border-primary:#111;
+--color-border-secondary:#aaa;
+--color-border-tertiary:#ddd;
+--color-border-success:#2e7d32;
+--color-background-primary:#fff;
+--color-background-secondary:#f6f6f6;
+--color-background-success:#edf7ed;
+--color-text-success:#2e7d32;
+--border-radius-md:8px;
+}
+body{margin:0;padding:24px;background:#f5f5f5;}
+.app{max-width:1200px;margin:auto;background:white;padding:24px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);}
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">De Canonkaart — digitale bemiddelingstool voor de tentoonstelling Welk lichaam spreekt</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{font-family:var(--font-sans);min-height:520px}
+.screen{display:none;padding:1.5rem 1rem}
+.screen.active{display:block}
+
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary)}
+.top-title{font-size:11px;font-weight:500;letter-spacing:0.12em;color:var(--color-text-tertiary);text-transform:uppercase}
+.step-dots{display:flex;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--color-border-secondary)}
+.dot.active{background:var(--color-text-primary)}
+.dot.done{background:var(--color-text-secondary)}
+
+.s1-intro{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.5rem;line-height:1.6}
+.s1-intro strong{color:var(--color-text-primary);font-weight:500}
+
+.pairs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem}
+.begrip-col{display:flex;flex-direction:column;gap:6px}
+.werk-col{display:flex;flex-direction:column;gap:6px}
+.col-label{font-size:10px;font-weight:500;letter-spacing:0.1em;color:var(--color-text-tertiary);text-transform:uppercase;margin-bottom:2px}
+
+.begrip-btn{padding:8px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px;font-weight:500;cursor:pointer;text-align:left;transition:background 0.12s;letter-spacing:0.03em}
+.begrip-btn:hover{background:var(--color-background-secondary)}
+.begrip-btn.selected{border-color:var(--color-text-primary);background:var(--color-background-secondary)}
+.begrip-btn.matched{border-color:var(--color-border-success);background:var(--color-background-success);color:var(--color-text-success)}
+
+.werk-btn{padding:8px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-secondary);font-size:11px;cursor:pointer;text-align:left;transition:background 0.12s;line-height:1.4}
+.werk-btn:hover{background:var(--color-background-secondary);color:var(--color-text-primary)}
+.werk-btn.target{border-color:var(--color-text-primary);color:var(--color-text-primary)}
+.werk-btn.matched{border-color:var(--color-border-success);background:var(--color-background-success);color:var(--color-text-success)}
+
+.werk-name{font-weight:500;display:block;font-size:11px}
+.werk-artist{font-size:10px;color:var(--color-text-tertiary);display:block}
+.werk-btn.matched .werk-artist,.werk-btn.target .werk-artist{color:inherit;opacity:0.8}
+
+.progress-bar{height:3px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:var(--color-text-primary);border-radius:2px;transition:width 0.3s}
+
+.hint{font-size:11px;color:var(--color-text-tertiary);text-align:center;margin-bottom:1rem}
+
+.btn-primary{display:block;width:100%;padding:10px;border:0.5px solid var(--color-border-primary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;font-weight:500;cursor:pointer;text-align:center;transition:background 0.12s}
+.btn-primary:hover{background:var(--color-background-secondary)}
+.btn-primary:disabled{opacity:0.35;cursor:not-allowed}
+
+.compare-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:1.5rem}
+.compare-row{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:8px;align-items:start}
+.compare-header{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:8px;margin-bottom:4px}
+.ch-label{font-size:10px;font-weight:500;letter-spacing:0.08em;color:var(--color-text-tertiary);text-transform:uppercase}
+
+.begrip-tag{font-size:11px;font-weight:500;color:var(--color-text-primary);padding:4px 0}
+.compare-cell{padding:6px 8px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);font-size:11px;color:var(--color-text-secondary);line-height:1.4}
+.compare-cell.mine{border-color:var(--color-border-secondary)}
+.compare-cell.crowd{background:var(--color-background-secondary)}
+.compare-cell.curator{border-color:var(--color-border-success);background:var(--color-background-success);color:var(--color-text-success)}
+.compare-cell .werk-sm{font-weight:500;color:inherit;display:block}
+.compare-cell .pct{font-size:10px;opacity:0.75}
+.match-badge{display:inline-block;font-size:9px;font-weight:500;padding:1px 6px;border-radius:20px;margin-left:4px;background:var(--color-background-success);color:var(--color-text-success)}
+
+.expand-btn{width:100%;padding:8px;border:none;background:none;color:var(--color-text-tertiary);font-size:11px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;margin-top:2px}
+.expand-btn:hover{color:var(--color-text-secondary)}
+.curator-note{font-size:11px;color:var(--color-text-secondary);line-height:1.6;padding:8px 10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);margin-top:4px;display:none}
+.curator-note.open{display:block}
+
+.s3-label{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:0.75rem}
+.s3-sub{font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem;line-height:1.6}
+.s3-q{font-size:15px;font-weight:500;color:var(--color-text-primary);font-style:italic;margin-bottom:1rem;padding:0.75rem 1rem;border-left:2px solid var(--color-border-secondary);border-radius:0;background:var(--color-background-secondary)}
+
+.draden-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.5rem}
+.draad-card{padding:10px 12px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary)}
+.draad-title{font-size:11px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.draad-body{font-size:10px;color:var(--color-text-secondary);line-height:1.5}
+
+textarea{width:100%;padding:10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans);font-size:13px;line-height:1.6;resize:none;margin-bottom:10px}
+textarea:focus{outline:none;border-color:var(--color-border-primary)}
+
+.archief-stroom{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;background:var(--color-background-secondary);margin-bottom:1.5rem;max-height:160px;overflow-y:auto}
+.archief-item{font-size:11px;color:var(--color-text-secondary);padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);line-height:1.5}
+.archief-item:last-child{border-bottom:none}
+.archief-werk{font-weight:500;color:var(--color-text-primary)}
+
+.nav-row{display:flex;gap:8px;margin-top:1rem}
+.btn-ghost{padding:8px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:none;color:var(--color-text-secondary);font-size:12px;cursor:pointer}
+.btn-ghost:hover{background:var(--color-background-secondary)}
+
+.audio-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);margin-top:6px}
+.audio-icon{color:var(--color-text-tertiary);font-size:16px;cursor:pointer}
+.audio-icon:hover{color:var(--color-text-primary)}
+.audio-label{font-size:10px;color:var(--color-text-tertiary);flex:1;font-style:italic}
+.audio-dur{font-size:10px;color:var(--color-text-tertiary)}
+</style>
+
+<div class="app">
+
+<div id="s1" class="screen active">
+  <div class="top-bar">
+    <span class="top-title">De Canonkaart</span>
+    <div class="step-dots"><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>
+  <p class="s1-intro">Je hebt de tentoonstelling <strong>Welk lichaam spreekt</strong> bezocht. Je zag zeven werken verspreid over vijf zones.<br><br>Hieronder staan zeven begrippen. Koppel elk begrip aan het werk waarbij het voor jou het sterkst aansluit. Er is geen juist of fout — jouw interpretatie telt.</p>
+  <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <p class="hint" id="hint">Kies een begrip, kies dan een werk.</p>
+  <div class="pairs-grid">
+    <div class="begrip-col">
+      <div class="col-label">Begrippen</div>
+      <button class="begrip-btn" data-begrip="wet" onclick="selectBegrip(this)">Wet</button>
+      <button class="begrip-btn" data-begrip="discipline" onclick="selectBegrip(this)">Discipline</button>
+      <button class="begrip-btn" data-begrip="standaard" onclick="selectBegrip(this)">Standaard</button>
+      <button class="begrip-btn" data-begrip="weigering" onclick="selectBegrip(this)">Weigering</button>
+      <button class="begrip-btn" data-begrip="vergankelijkheid" onclick="selectBegrip(this)">Vergankelijkheid</button>
+      <button class="begrip-btn" data-begrip="verval" onclick="selectBegrip(this)">Verval</button>
+      <button class="begrip-btn" data-begrip="transformatie" onclick="selectBegrip(this)">Transformatie</button>
+    </div>
+    <div class="werk-col">
+      <div class="col-label">Werken</div>
+      <button class="werk-btn" data-werk="doryphoros" onclick="selectWerk(this)"><span class="werk-name">Doryphoros</span><span class="werk-artist">Polykleitos</span></button>
+      <button class="werk-btn" data-werk="academic" onclick="selectWerk(this)"><span class="werk-name">Academic Study</span><span class="werk-artist">Ingres</span></button>
+      <button class="werk-btn" data-werk="odalisque" onclick="selectWerk(this)"><span class="werk-name">La Grande Odalisque</span><span class="werk-artist">Ingres</span></button>
+      <button class="werk-btn" data-werk="yang" onclick="selectWerk(this)"><span class="werk-name">Standard of Beauty</span><span class="werk-artist">Yang Mian</span></button>
+      <button class="werk-btn" data-werk="schiele" onclick="selectWerk(this)"><span class="werk-name">Zelfportret met lampionplant</span><span class="werk-artist">Schiele</span></button>
+      <button class="werk-btn" data-werk="margiela" onclick="selectWerk(this)"><span class="werk-name">Vanitas</span><span class="werk-artist">Margiela</span></button>
+      <button class="werk-btn" data-werk="cassils" onclick="selectWerk(this)"><span class="werk-name">Tiresias</span><span class="werk-artist">Cassils</span></button>
+    </div>
+  </div>
+  <button class="btn-primary" id="btn-compare" onclick="goCompare()" disabled>Vergelijk mijn koppelingen ↗</button>
+</div>
+
+<div id="s2" class="screen">
+  <div class="top-bar">
+    <span class="top-title">De vergelijking</span>
+    <div class="step-dots"><div class="dot done"></div><div class="dot active"></div><div class="dot"></div></div>
+  </div>
+  <div class="compare-header">
+    <div></div>
+    <div class="ch-label">Jij</div>
+    <div class="ch-label">Andere bezoekers</div>
+    <div class="ch-label">Curator</div>
+  </div>
+  <div class="compare-grid" id="compare-grid"></div>
+  <button class="btn-ghost" onclick="goS3()">Doorgaan naar rode draden →</button>
+</div>
+
+<div id="s3" class="screen">
+  <div class="top-bar">
+    <span class="top-title">Rode draden</span>
+    <div class="step-dots"><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div></div>
+  </div>
+  <p class="s3-label">Vier thematische lijnen doorheen de tentoonstelling</p>
+  <div class="draden-grid">
+    <div class="draad-card"><div class="draad-title">De vanitas-draad</div><div class="draad-body">Schiele's lampionplant → Margiela's schedel → Cassils' smeltend ijs. Vergankelijkheid als bevrijding.</div></div>
+    <div class="draad-card"><div class="draad-title">De vrouwelijke blik</div><div class="draad-body">Ingres' Odalisque → Yang Mians Chinese vrouwen → Cassils. Het vrouwelijke lichaam bepaald, gemanipuleerd of teruggenomen.</div></div>
+    <div class="draad-card"><div class="draad-title">Oost en West</div><div class="draad-body">Yang Mian stelt de Europese norm in een postkoloniaal perspectief: schoonheid als cultureel exportproduct.</div></div>
+    <div class="draad-card"><div class="draad-title">Materiaal en vergankelijkheid</div><div class="draad-body">Marmer → olieverf → installatie → ijs/vlees. Steeds vergankelijker, steeds levender.</div></div>
+  </div>
+  <div class="s3-q">Welk werk bleef hangen? En waarom?</div>
+  <textarea id="reflectie" rows="3" placeholder="Schrijf hier je gedachte…"></textarea>
+  <button class="btn-primary" id="btn-submit" onclick="submitReflectie()">Voeg toe aan het archief ↗</button>
+  <div style="margin-top:1.5rem">
+    <p class="s3-label" style="font-size:12px;margin-bottom:0.5rem">Wat anderen zeiden</p>
+    <div class="archief-stroom" id="archief"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const begrippen = ["wet","discipline","standaard","weigering","vergankelijkheid","verval","transformatie"];
+const werken = ["doryphoros","academic","odalisque","yang","schiele","margiela","cassils"];
+
+const curatorKoppelingen = {
+  wet: "doryphoros",
+  discipline: "academic",
+  standaard: "yang",
+  weigering: "schiele",
+  vergankelijkheid: "schiele",
+  verval: "margiela",
+  transformatie: "cassils"
+};
+
+const curatorNoten = {
+  wet: {werk:"Doryphoros · Polykleitos", noot:"Polykleitos codeerde de ideale menselijke verhoudingen in een mathematisch traktaat \u2014 de Canon \u2014 en goot die wet daarna in steen. Het is geen mens maar een regel. De harde, koude belichting isoleert het beeld als anatomisch object: geen warmte, geen leven, alleen maat.", audio:"45s · Zone 1"},
+  discipline: {werk:"Academic Study · Ingres", noot:"De academische discipline overgedragen als techniek: studenten leerden het ideaallichaam natekenen, niet te ervaren. Het lichaam als te beheersen object. De egale verlichting laat geen ambiguïteit: dit is de norm, en ze wordt afgedwongen.", audio:"52s · Zone 2"},
+  standaard: {werk:"Standard of Beauty · Yang Mian", noot:"Yang Mian schildert Chinese vrouwen die voldoen aan een westers schoonheidsideaal dat ze niet zelf kozen. De herhaling (drie werken) is zelf al een statement: de norm is een systeem, geen uitzondering. Klinisch licht imit\u00e9ert de plastische chirurgiekliniek.", audio:"60s · Zone 3"},
+  weigering: {werk:"Zelfportret met lampionplant · Schiele", noot:"Schiele schildert zichzelf zonder idealisering: hoekig, gespannen, ongecensureerd. De lampionplant \u2014 een klassiek vanitas-symbool \u2014 plaatst vergankelijkheid naast het eigen gezicht. Dit is een lichaam dat weigert mooi te zijn volgens de regels van zijn tijd.", audio:"48s · Zone 3b"},
+  vergankelijkheid: {werk:"Zelfportret met lampionplant · Schiele", noot:"De lampionplant is een vrucht verborgen achter een verwelkende schil: mooi en rottend tegelijk. Schiele plaatst dit symbool naast zijn eigen gelaat en accepteert wat het betekent. Het vormt een directe brug naar Margiela\u2019s Vanitas.", audio:"42s · Zone 3b"},
+  verval: {werk:"Vanitas · Margiela", noot:"Margiela keert het vanitas-genre om: de schedel die normaal de vergankelijkheid van het mooie belichaamt, wordt zelf het object van schoonheidsrituelen. Niet als waarschuwing \u2014 maar als bevrijding van de tirannie van de eeuwige jeugd.", audio:"55s · Zone 4"},
+  transformatie: {werk:"Tiresias · Cassils", noot:"Cassils drukt hun naakte lichaam tegen een neoclassieke ijssculptuur. Door de lichaamswarmte smelt het ijs. Niet het trans lichaam dat zich aanpast aan de norm \u2014 de norm smelt onder het contact met het levende. Het lichaam als voortdurend worden.", audio:"70s · Zone 5"}
+};
+
+const crowdData = {
+  wet: {doryphoros:62, academic:18, odalisque:8, yang:7, schiele:2, margiela:2, cassils:1},
+  discipline: {doryphoros:14, academic:54, odalisque:16, yang:10, schiele:3, margiela:2, cassils:1},
+  standaard: {doryphoros:22, academic:11, odalisque:9, yang:48, schiele:4, margiela:4, cassils:2},
+  weigering: {doryphoros:2, academic:3, odalisque:4, yang:5, schiele:58, margiela:14, cassils:14},
+  vergankelijkheid: {doryphoros:4, academic:2, odalisque:3, yang:3, schiele:38, margiela:44, cassils:6},
+  verval: {doryphoros:5, academic:4, odalisque:6, yang:6, schiele:18, margiela:52, cassils:9},
+  transformatie: {doryphoros:2, academic:1, odalisque:1, yang:12, schiele:8, margiela:10, cassils:66}
+};
+
+const werkNamen = {
+  doryphoros:"Doryphoros", academic:"Academic Study", odalisque:"La Grande Odalisque",
+  yang:"Standard of Beauty", schiele:"Zelfportret", margiela:"Vanitas", cassils:"Tiresias"
+};
+
+const archiefDefault = [
+  {werk:"Tiresias", tekst:"Het smeltende ijs liet me niet los. Zo simpel, zo radicaal."},
+  {werk:"Vanitas", tekst:"Voor het eerst zag ik vergankelijkheid als iets positiefs."},
+  {werk:"Doryphoros", tekst:"Ik realiseerde me pas hier hoe ver die norm reikt."},
+  {werk:"Standard of Beauty", tekst:"De drie gezichten naast elkaar. De herhaling is het punt."},
+];
+
+let koppelingen = {};
+let geselecteerdBegrip = null;
+
+function selectBegrip(btn) {
+  if(btn.classList.contains('matched')) return;
+  document.querySelectorAll('.begrip-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  geselecteerdBegrip = btn.dataset.begrip;
+  document.getElementById('hint').textContent = `"${btn.textContent}" geselecteerd. Kies nu een werk.`;
+  document.querySelectorAll('.werk-btn:not(.matched)').forEach(b => b.classList.add('target'));
+}
+
+function selectWerk(btn) {
+  if(!geselecteerdBegrip) { document.getElementById('hint').textContent = 'Kies eerst een begrip links.'; return; }
+  if(btn.classList.contains('matched')) return;
+
+  const b = geselecteerdBegrip;
+  const w = btn.dataset.werk;
+
+  if(koppelingen[b]) {
+    const oudeWerk = koppelingen[b];
+    document.querySelector(`.werk-btn[data-werk="${oudeWerk}"]`)?.classList.remove('matched');
+    delete koppelingen[b];
+  }
+
+  koppelingen[b] = w;
+
+  document.querySelectorAll('.werk-btn').forEach(x => x.classList.remove('target'));
+  document.querySelectorAll('.begrip-btn').forEach(x => x.classList.remove('selected'));
+
+  document.querySelector(`.begrip-btn[data-begrip="${b}"]`).classList.add('matched');
+  btn.classList.add('matched');
+
+  geselecteerdBegrip = null;
+  const n = Object.keys(koppelingen).length;
+  document.getElementById('prog').style.width = Math.round((n/7)*100)+'%';
+  document.getElementById('hint').textContent = n === 7 ? 'Alle begrippen gekoppeld.' : `${n} van 7 gekoppeld.`;
+  document.getElementById('btn-compare').disabled = n < 7;
+}
+
+function goCompare() {
+  buildCompare();
+  document.getElementById('s1').classList.remove('active');
+  document.getElementById('s2').classList.add('active');
+}
+
+function buildCompare() {
+  const grid = document.getElementById('compare-grid');
+  grid.innerHTML = '';
+  begrippen.forEach(b => {
+    const mijnWerk = koppelingen[b] || '\u2014';
+    const curW = curatorKoppelingen[b];
+    const noot = curatorNoten[b];
+    const crowd = crowdData[b];
+    const topWerk = Object.entries(crowd).sort((a,b)=>b[1]-a[1])[0];
+    const isMatch = mijnWerk === curW;
+
+    const row = document.createElement('div');
+    row.className = 'compare-row';
+    row.innerHTML = `
+      <div class="begrip-tag">${b.charAt(0).toUpperCase()+b.slice(1)}</div>
+      <div class="compare-cell mine">
+        <span class="werk-sm">${werkNamen[mijnWerk]||'\u2014'}</span>
+        ${isMatch ? '<span class="match-badge">✓ curator</span>' : ''}
+      </div>
+      <div class="compare-cell crowd">
+        <span class="werk-sm">${werkNamen[topWerk[0]]}</span>
+        <span class="pct">${topWerk[1]}% van bezoekers</span>
+      </div>
+      <div class="compare-cell curator">
+        <span class="werk-sm">${noot.werk}</span>
+      </div>
+    `;
+
+    const expand = document.createElement('div');
+    expand.style.gridColumn = '1 / -1';
+    const expBtn = document.createElement('button');
+    expBtn.className = 'expand-btn';
+    expBtn.innerHTML = `▾ Curatorstoelichting lezen`;
+    const expContent = document.createElement('div');
+    expContent.className = 'curator-note';
+    expContent.innerHTML = `${noot.noot}<div class="audio-bar">▶<span class="audio-label">Audiofragment curator</span><span class="audio-dur">${noot.audio}</span></div>`;
+    expBtn.onclick = () => {
+      expContent.classList.toggle('open');
+      expBtn.innerHTML = expContent.classList.contains('open')
+        ? '<i class="ti ti-chevron-down" aria-hidden="true" style="transform:rotate(180deg)"></i> Inklappen'
+        : '▾ Curatorstoelichting lezen';
+    };
+
+    const wrapper = document.createElement('div');
+    wrapper.style.gridColumn = '1 / -1';
+    wrapper.append(expBtn, expContent);
+
+    const outerRow = document.createElement('div');
+    outerRow.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary)';
+    outerRow.append(row, wrapper);
+    grid.append(outerRow);
+  });
+}
+
+function goS3() {
+  document.getElementById('s2').classList.remove('active');
+  document.getElementById('s3').classList.add('active');
+  buildArchief();
+}
+
+function buildArchief() {
+  const el = document.getElementById('archief');
+  el.innerHTML = archiefDefault.map(a =>
+    `<div class="archief-item"><span class="archief-werk">${a.werk}</span> \u2014 ${a.tekst}</div>`
+  ).join('');
+}
+
+function submitReflectie() {
+  const val = document.getElementById('reflectie').value.trim();
+  if(!val) return;
+  const dominantWerk = Object.entries(koppelingen).reduce((acc, [b,w]) => {
+    acc[w] = (acc[w]||0)+1; return acc;
+  }, {});
+  const topW = Object.entries(dominantWerk).sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const werkNaam = werkNamen[topW] || 'Onbekend';
+  const item = document.createElement('div');
+  item.className = 'archief-item';
+  item.innerHTML = `<span class="archief-werk">${werkNaam}</span> \u2014 ${val}`;
+  document.getElementById('archief').prepend(item);
+  document.getElementById('reflectie').value = '';
+  document.getElementById('btn-submit').textContent = 'Toegevoegd ✓';
+  document.getElementById('btn-submit').disabled = true;
+  setTimeout(() => {
+    document.getElementById('btn-submit').textContent = 'Voeg toe aan het archief ↗';
+    document.getElementById('btn-submit').disabled = false;
+  }, 2500);
+}
+</script>
+
+</body>
+</html>
